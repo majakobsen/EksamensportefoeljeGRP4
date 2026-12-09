@@ -478,8 +478,7 @@ getToken <- function() {
     encode = "form"
   )
   
-  # Parse the JSON response
-  response$status_code
+response$status_code
   if (response$status_code == 200) {
     content <- content(response, as = "parsed", type = "application/json")
     token <- content$access_token
@@ -515,7 +514,9 @@ res <- GET(fullurl,add_headers(Authorization = paste("Bearer", token)))
 rescontent <- content(res, as="text")
 resretval <- jsonlite::fromJSON(rescontent)
 statedfpr <- as.data.frame(resretval$states)
-# find all icaos and put in vector
+
+#Put alle ICAO i en vektor
+
 icaov=statedfpr$V1
 
 baseurl="https://opensky-network.org/api"
