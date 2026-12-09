@@ -8,7 +8,7 @@ library(ggplot2)
 library(sf)
 library(rnaturalearth)
 
-# UTIL r
+# Hjælpefunktioner
 
 library(jsonlite)
 library(dplyr)
@@ -18,7 +18,7 @@ clientId="lassekj12-api-client"
 clientSecret="F3X4ijm8A3JgnTwK0REm7NWsn9MJ1CtN"
 user_name <- "lassekj12@gmail.com"
 
-# Request an access token
+# Hent et adgangstoken
 
 getToken <- function() {
   token=NULL
@@ -32,7 +32,7 @@ getToken <- function() {
     encode = "form"
   )
   
-  # Parse the JSON response
+  # Læs JSON-svaret
   response$status_code
   if (response$status_code == 200) {
     content <- content(response, as = "parsed", type = "application/json")
@@ -53,24 +53,24 @@ getRawFromUrl <- function(url,token) {
   return(rawres)
 }
 
-# UTIL R
+# Hjælpefunktioner
 
 client_id <- "lassekj12-api-client"
 secret <- "F3X4ijm8A3JgnTwK0REm7NWsn9MJ1CtN"
 
-# 1) research goal
-# Find SASFlights in current states/all
+# 1) Formål med analysen
+# Find SAS-fly i de aktuelle flydata (states/all)
 baseurl="https://opensky-network.org/api"
 
-# create url
+# Opret URL
 endpoint="/states/all"
 toturl=str_c(baseurl,endpoint)
 toturl
-# get my token
+# Hent adgangstoken
 token=getToken()
 
 
-# lav dette til en function i util - getRawFromUrl(url)
+# Lav dette til en funktion i util - getRawFromUrl(url)
 rawres=GET(
   url = toturl,
   add_headers(Authorization = paste("Bearer", token, sep = " "))
@@ -85,7 +85,7 @@ currentJS=fromJSON(current)
 currentJS$states
 currentDF=currentJS$states
 currentDF=as.data.frame(currentDF)
-# scrape variables
+# Hent variabelnavne fra dokumentationen
 page=read_html("https://openskynetwork.github.io/opensky-api/rest.html")
 tabs=page |> html_elements("table") |> html_table()
 vars=tabs[[5]]
@@ -95,12 +95,12 @@ vars$Property
 PathVars=tabs[[18]]
 HeaderPath <- PathVars$Property
 
-#Time Defination
+# Definition af tid
 
 time <- 1793708000
 as.POSIXct(time, origin = "1970-01-01", tz = "UTC")
 
-#lav dette til en vector der kan bruges i colnames
+# Lav dette til en vektor, der kan bruges i colnames
 #vars=rename(vars, Property=`3‐Ltr`)
 names=unlist(vars$Property)
 names=names[1:(length(names)-1)]
@@ -191,13 +191,13 @@ ILuftenPerland <- arrange(ILuftenPerland,n)
 
 UdvalgtDF <- currentDF |> filter(str_detect(origin_country,"Iraq"))
 
-# find operator from callsign
+# Find flyselskab ud fra kaldesignal
 currentDF$cslet=str_extract(currentDF$callsign,"[A-Z]+")
 unique(currentDF$cslet)
 grep("SAS",unique(currentDF$cslet))
 sort(unique(currentDF$cslet))
 
-# find list of operators from FAA and get these operators with rvest
+# Hent FAA's liste over flyselskaber med rvest
 airurl="https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html"
 page=read_html(airurl)
 tabclass=".table.table-scroll"
@@ -206,33 +206,33 @@ tabsdf=bind_rows(tabs)
 tabsdf=rename(tabsdf, operator=`3‐Ltr`)
 saveRDS(tabsdf, "operators.rds")
 
-# join operator with the current df
+# Føj flyselskab til det aktuelle datasæt
 currwithop=currentDF |> left_join(tabsdf)
 
 # 
 
 
 
-# get the airports
+# Indlæs lufthavnene
 airports=read.csv("/Users/thor/Downloads/airports.csv")
 colnames(airports)
 
-# get iban countries 
+# Hent landekoder fra IBAN.com
 ctrurl="https://www.iban.com/country-codes"
 page=read_html(ctrurl)
 ctrdf=page |> html_elements("table") |> html_table() |> as.data.frame()
 ctrdf=rename(ctrdf, iso_country=Alpha.2.code)
 
-# join with airports
+# Føj landekoder til lufthavnene
 airports = airports |> left_join(ctrdf,by = "iso_country")
 unique(airports$type)
 
-# current ts
+# Aktuelt tidspunkt
 tsnow=as.integer(Sys.time())-86400
 tsthen=tsnow-1*86400
 tsnow-tsthen
 
-# find flights from Rome
+# Find flyafgange fra Rom
 airportsIT=airports |> filter(str_detect(Alpha.3.code, "ITA")) |> filter(type=="large_airport") |> filter(str_detect(name, "Rom"))
 endpoint="/flights/departure"
 parameters=str_c("?airport=LIRF&begin=",tsthen,"&end=",tsnow)
@@ -248,7 +248,7 @@ romejs=content(romedep,as="parsed")
 romedf=bind_rows(romejs)
 
 # fly over den persiske golf
-# one plane
+# Ét fly
 icao24="4ba9c5"
 icao24="706071"
 endpoint="/tracks/all"
@@ -268,7 +268,7 @@ tykdf2=as.data.frame(fromJSON(tyk2, flatten = T))
 colnv=c("icao24","callsign","startTime","endTime","time","lat","lng","alt","crs","grd")
 colnames(tykdf2)=colnv
 
-# circling in high alt
+# Flyvning i cirkler i stor højde
 summary(tykdf2$alt)
 tykdfH2=tykdf2 |> filter(alt > 6000)
 plot(tykdf$lat,tykdf$alt)
