@@ -198,13 +198,6 @@ ggsave(
 #--
 
 
-# Fra 1. kvartal 2000 til 3. kvartal 2026 er det gennemsnitlige 
-# nettotal ca. -10,8. Det negative gennemsnit indikerer, at svarene 
-# over perioden samlet set har hældt mere i retning af, at det ikke 
-# er fordelagtigt at anskaffe større forbrugsgoder på det pågældende 
-# tidspunkt. Resultatet skal dog fortolkes med forsigtighed, da -10,8 
-# ikke er et svar, respondenterne selv kan vælge, men et gennemsnit 
-# af nettotallene over perioden. Et enkelt gennemsnit skjuler desuden 
-# store forskelle mellem kvartalerne. 
+# Nettotallet var i gennemsnit -10,8 fra 2000K1 til 2026K3, men gennemsnittet skjuler forskelle mellem kvartalerne.
 
 # --------------------------------------------------
