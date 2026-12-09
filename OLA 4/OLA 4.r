@@ -386,26 +386,40 @@ biler <- readRDS("Bilbasen-Biler.rds") |>
     forhandlerid = na_if(trimws(as.character(forhandler)), "")
   )
 
-# Her bruges importtidspunktet. Erstat med det faktiske
-# scrapetidspunkt, hvis data blev hentet tidligere.
-# Eksempel paa format: as.POSIXct("2026-11-19 10:00:00", tz = "Europe/Copenhagen")
+
 scrapedato <- Sys.time()
 
 # Forhandlere
-forhandlere <- biler |>
-  filter(!is.na(forhandlerid)) |>
-  distinct(forhandlerid)
+eksisterende <- dbGetQuery(
+  con,
+  "SELECT forhandlerid FROM Forhandler"
+)$forhandlerid
 
-dbWriteTable(con, "Forhandler", forhandlere,
-             append = TRUE, row.names = FALSE)
+nye_forhandlere <- forhandlere |>
+  filter(!forhandlerid %in% eksisterende)
+
+if (nrow(nye_forhandlere) > 0) {
+  dbWriteTable(
+    con, "Forhandler", nye_forhandlere,
+    append = TRUE, row.names = FALSE
+  )
+}
 
 # Faste biloplysninger
-biloplysninger <- biler |>
-  select(carid, maerke, model, registrering, link, forhandlerid)
+eksisterende_carid <- dbGetQuery(
+  con,
+  "SELECT carid FROM Bil"
+)$carid
 
-dbWriteTable(con, "Bil", biloplysninger,
-             append = TRUE, row.names = FALSE)
+nye_biloplysninger <- biloplysninger |>
+  filter(!carid %in% eksisterende_carid)
 
+if (nrow(nye_biloplysninger) > 0) {
+  dbWriteTable(
+    con, "Bil", nye_biloplysninger,
+    append = TRUE, row.names = FALSE
+  )
+}
 # Foerste observation: tidligere observation er automatisk NULL.
 observationer <- biler |>
   transmute(
@@ -450,7 +464,7 @@ library(leaflet)
 clientId="emmahojelse-api-client"
 clientSecret="6UGXoVlxS86c38OefuHPvP77baT7Mgkf"
 
-# Request an access token
+# UTIL R
 
 getToken <- function() {
   token=NULL
@@ -496,7 +510,6 @@ lomin=-6.065140
 lomax=4.305954
 fullurl=paste0(baseurl,endpointS,"?lamin=",lamin,"&lomin=",lomin,"&lamax=",lamax,"&lomax=",lomax)
 
-# one take over NS (skateboard)
 token=getToken()
 res <- GET(fullurl,add_headers(Authorization = paste("Bearer", token)))
 rescontent <- content(res, as="text")
@@ -627,16 +640,17 @@ Plot1
 
 
 # Plot cirkelflyets rute
-CirkleneFly <- as.data.frame(
-  readRDS("C:/Users/Lasse/Desktop/R/OLA 4/OpenSky/train/circMT.rds")
-)
-View(CirkleneFly)
+Cirkelfly <- readRDS(url(
+  "https://raw.githubusercontent.com/majakobsen/EksamensportefoeljeGRP4/main/OLA%204/circMT.rds",
+  open = "rb"
+))
+View(Cirkelfly)
 
-Plot2 <- myMapPlot(CirkleneFly) |>
+Plot2 <- myMapPlot(Cirkelfly) |>
   addControl(
     paste(
-      "ICAO:", CirkleneFly$icao24[1],
-      "Callsign:", trimws(CirkleneFly$callsign[1])
+      "ICAO:", Cirkelfly$icao24[1],
+      "Callsign:", trimws(Cirkelfly$callsign[1])
     ),
     position = "topright"
   )
@@ -686,7 +700,7 @@ KursResultat <- data.frame(
 
 View(KursResultat)
 
-  # -------------------
+# -------------------
 # opgave 3.4 - Algoritme
 # --------------------
 
@@ -783,7 +797,40 @@ myOwnAlgDF <- tibble(
 )
 
 # Læs referencefly fra RDS-filerne
-rdsMappe <- "C:/Users/Lasse/Desktop/R/OLA 4/OpenSky/train"
+# Vi henter train fra github mappen, for at gøre det nemmest, Lavet med AI
+rdsMappe <- file.path(tempdir(), "OLA4_Train")
+dir.create(rdsMappe, showWarnings = FALSE)
+
+rdsBase <- "https://raw.githubusercontent.com/majakobsen/EksamensportefoeljeGRP4/main/OLA%204/Train"
+
+rdsNavne <- c(
+  "circMT.rds",
+  "circjet.rds",
+  "circjet2.rds",
+  "circjet3.rds",
+  "circjet4.rds",
+  "circjet5.rds",
+  "circjet6.rds",
+  "circjet7.rds",
+  "circjetcph.rds"
+)
+
+for (filnavn in rdsNavne) {
+  download.file(
+    paste0(rdsBase, "/", filnavn),
+    destfile = file.path(rdsMappe, filnavn),
+    mode = "wb",
+    quiet = TRUE
+  )
+}
+
+rdsFiler <- list.files(
+  rdsMappe,
+  pattern = "\\.rds$",
+  full.names = TRUE
+)
+
+# AI SLUT
 
 rdsFiler <- list.files(
   rdsMappe,
@@ -847,4 +894,3 @@ rdsfil <- file.path(
 
 write.csv2(mistaenkelige, csvfil, row.names = FALSE)
 saveRDS(mistaenkelige, rdsfil)
-
