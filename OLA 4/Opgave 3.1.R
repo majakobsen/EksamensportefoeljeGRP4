@@ -27,8 +27,7 @@ getToken <- function() {
     ),
     encode = "form"
   )
-  
-  # Parse the JSON response
+
   response$status_code
   if (response$status_code == 200) {
     content <- content(response, as = "parsed", type = "application/json")
