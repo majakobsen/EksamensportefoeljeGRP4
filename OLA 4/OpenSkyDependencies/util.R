@@ -6,7 +6,7 @@ clientId="lassekj12-api-client"
 clientSecret="F3X4ijm8A3JgnTwK0REm7NWsn9MJ1CtN"
 user_name <- "lassekj12@gmail.com"
 
-# Request an access token
+# Hent et adgangstoken
 
 getToken <- function() {
   token=NULL
@@ -20,7 +20,7 @@ getToken <- function() {
     encode = "form"
   )
   
-  # Parse the JSON response
+  # Læs JSON-svaret
   response$status_code
   if (response$status_code == 200) {
     content <- content(response, as = "parsed", type = "application/json")
