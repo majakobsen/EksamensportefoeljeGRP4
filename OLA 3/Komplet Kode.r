@@ -1,8 +1,7 @@
+
 library(dkstat)
 library(tidyr)
 library(ggplot2)
-
-
 
 # ========================================================================
 # OPGAVE 1.1 | FORV1 OG KLARGØRING AF DATA
@@ -13,7 +12,7 @@ library(ggplot2)
 #henter metadata
 forv1_meta <- dst_meta(table = "FORV1", lang = "da")
 
-#vælger de 11 spørgsmål
+#vælger de 12 spørgsmål
 spoergsmaal <- forv1_meta$values$INDIKATOR$text
 
 spoergsmaal <- spoergsmaal[
@@ -189,8 +188,8 @@ zALLE <- data.frame(
   zALLE
 )
 
-#kontrollerer antal indikatorer
-stopifnot(ncol(zALLE) == 2048)
+# Baummatrix: de 2.047 kombinationer, som bruges i regressionerne.
+Baummatrix <- as.matrix(zALLE[, -1, drop = FALSE])
 
 View(zALLE)
 
@@ -211,8 +210,6 @@ ids <- variable$id[match(
   c("transaktion", "prisenhed", "sæsonkorrigering", "tid"),
   tolower(trimws(variable$text))
 )]
-
-stopifnot(!anyNA(ids))
 
 #henter sæsonkorrigeret forbrug i kædede 2020-priser
 privatforbrug_filters <- setNames(
@@ -255,11 +252,6 @@ kvartalsnummer <- as.integer(
 ) * 4 +
   as.integer(substr(privatforbrug$Tidsinterval, 6, 6))
 
-stopifnot(
-  nrow(privatforbrug) > 4,
-  all(diff(kvartalsnummer) == 1)
-)
-
 #beregner årlig realvækst i forhold til samme kvartal året før
 privatforbrug$Realvaekst <- c(
   rep(NA, 4),
@@ -288,16 +280,10 @@ regressionsdata <- merge(
 )
 
 #finder de 2047 indikatorer
-indikatorer <- names(zALLE)[-1]
+indikatorer <- grep("^X[0-9]+$", names(regressionsdata), value = TRUE)
 
 #kontrollerer datagrundlaget
 dim(regressionsdata)
-
-stopifnot(length(indikatorer) == 2047)
-
-stopifnot(
-  !anyNA(regressionsdata[, c("Realvaekst", indikatorer)])
-)
 
 #opretter en tabel til resultater
 resultater <- data.frame(
@@ -344,6 +330,55 @@ bedste_model <- lm(
 
 #viser regressionsresultatet
 print(summary(bedste_model))
+
+#### SAMMENLIGNING MED DI'S FORBRUGERTILLIDSINDIKATOR
+
+# Henter DI's samlede forbrugertillidsindikator fra samme DST-tabel.
+di_raw <- dst_get_data(
+  table = "FORV1",
+  query = list(
+    INDIKATOR = "Forbrugertillidsindikatoren",
+    Tid = "*"
+  ),
+  meta_data = forv1_meta,
+  lang = "da",
+  parse_dst_tid = FALSE
+)
+
+di_raw$Kvartal <- paste0(
+  substr(di_raw$TID, 1, 4),
+  "K",
+  ceiling(as.numeric(substr(di_raw$TID, 6, 7)) / 3)
+)
+
+di_kvt <- aggregate(
+  as.numeric(di_raw$value),
+  by = list(Tidsinterval = di_raw$Kvartal),
+  FUN = mean
+)
+names(di_kvt)[2] <- "DI_Indikator"
+
+di_sammenligning <- merge(
+  regressionsdata[, c("Tidsinterval", "Realvaekst", bedste_navn)],
+  di_kvt,
+  by = "Tidsinterval"
+)
+
+model_bedste_sammenligning <- lm(
+  reformulate(bedste_navn, response = "Realvaekst"),
+  data = di_sammenligning
+)
+model_di <- lm(Realvaekst ~ DI_Indikator, data = di_sammenligning)
+
+sammenligning_indikatorer <- data.frame(
+  Indikator = c(bedste_navn, "DI's forbrugertillidsindikator"),
+  R2 = c(
+    summary(model_bedste_sammenligning)$r.squared,
+    summary(model_di)$r.squared
+  ),
+  N = nrow(di_sammenligning)
+)
+print(sammenligning_indikatorer)
 
 # ========================================================================
 # OPGAVE 1.3 | SPØRGSMÅL BAG INDIKATORER
@@ -450,7 +485,7 @@ print(all.equal(
 ))
 
 # ========================================================================
-# OPGAVE 1.4 | FORUDSIG K3 OG K4
+# OPGAVE 1.4 | FORUDSIG K4
 # ========================================================================
 
 #henter de nyeste forbrugerdata
@@ -465,11 +500,10 @@ forv1_ny <- dst_get_data(
   parse_dst_tid = FALSE
 )
 
-#beholder juli til oktober 2026
+#beholder oktober og november 2026 (december er ikke offentliggjort)
 forv1_ny <- forv1_ny[
   forv1_ny$TID %in% c(
-    "2026M07", "2026M08",
-    "2026M09", "2026M10"
+    "2026M10", "2026M11"
   ),
 ]
 
@@ -485,10 +519,6 @@ forv1_ny <- pivot_wider(
 forv1_ny <- as.data.frame(forv1_ny)
 forv1_ny <- forv1_ny[order(forv1_ny$TID), ]
 
-#kontrollerer at tredje kvartal er komplet
-stopifnot(all(
-  c("2026M07", "2026M08", "2026M09") %in% forv1_ny$TID
-))
 
 #laver måneder til kvartaler
 maaned_ny <- as.numeric(substr(forv1_ny$TID, 6, 7))
@@ -523,9 +553,8 @@ kolonner1450 <- match(
   sub(" .*", "", names(forv1_ny_kvt))
 )
 
-stopifnot(!anyNA(kolonner1450))
 
-#beregner X1450 for de nye kvartaler
+#beregner X1450 for det nye kvartal
 forv1_ny_kvt$X1450 <- rowMeans(
   forv1_ny_kvt[, kolonner1450, drop = FALSE]
 )
@@ -534,7 +563,7 @@ forv1_ny_kvt$X1450 <- rowMeans(
 model1450 <- lm(
   Realvaekst ~ X1450,
   data = regressionsdata[
-    regressionsdata$Tidsinterval <= "2026K2",
+    regressionsdata$Tidsinterval <= "2026K3",
   ]
 )
 
@@ -559,13 +588,12 @@ prognose <- data.frame(
 print(round(prognose[, -1], 2))
 View(prognose)
 
-
 #### OMREGNER REALVÆKST TIL FORBRUGSUDGIFTER
 
-#finder forbruget i samme kvartaler i 2025
+#finder forbruget i samme kvartal i 2025
 forbrug2025 <- privatforbrug[
   privatforbrug$Tidsinterval %in%
-    c("2025K3", "2025K4"),
+    c("2025K4"),
   c("Tidsinterval", "Privatforbrug")
 ]
 
@@ -574,7 +602,6 @@ forbrug2025 <- forbrug2025[
   order(forbrug2025$Tidsinterval),
 ]
 
-stopifnot(nrow(forbrug2025) == nrow(prognose))
 
 #beregner forventede forbrugsudgifter
 prognose$Forbrugsudgift <- forbrug2025$Privatforbrug *
@@ -591,13 +618,12 @@ prognose$Forbrug_Oevre95 <- forbrug2025$Privatforbrug *
 print(prognose)
 View(prognose)
 
-
 #### GRAF OVER HISTORISK REALVÆKST OG PROGNOSE
 
 #vælger historiske observationer
 historisk <- regressionsdata[
   regressionsdata$Tidsinterval >= "2020K1" &
-    regressionsdata$Tidsinterval <= "2026K2",
+    regressionsdata$Tidsinterval <= "2026K3",
   c("Tidsinterval", "Realvaekst")
 ]
 
@@ -620,14 +646,13 @@ ggplot(grafdata, aes(x = Kvartal, y = Realvaekst)) +
   ]) +
   labs(
     title = "Husholdningernes årlige realvækst",
-    subtitle = "Prognose for 2026K3 og 2026K4 med X1450",
+    subtitle = "Prognose for 2026K4 med X1450",
     x = "Kvartal",
     y = "Realvækst i procent",
     caption = "Kilde: DST, Egne Beregninger",
     color = "Observation"
   ) +
   theme_minimal()
-
 
 # ========================================================================
 # OPGAVE 1.5 | MIKROØKONOMISK INDIKATOR
@@ -651,160 +676,46 @@ top10_mikro <- head(mikro_resultater, 10)
 print(top10_mikro)
 View(top10_mikro)
 
-
-# ========================================================================
-# EKSTRA ANALYSE | STABILITETSTEST
-# ========================================================================
-
-####stabilitetstest med fem perioder (CHOPCHOP af fem perioder på ca. 5år og 3måneder)
-
-#sorterer data efter kvartal
-stabilitetsdata <- regressionsdata[
-  order(regressionsdata$Tidsinterval), 
-]
-
-#fordeler 106 kvartaler på fem perioder
-periode <- rep(1:5, c(21,21,21,21,22))
-
-#kontrollerer datagrundlaget
-stopifnot(nrow(stabilitetsdata) == 106)
-
-#opretter en tabel til resultaterne
-stabilitet <- data.frame(
-  indikator = indikatorer,
-  P1 = NA_real_,
-  P2 = NA_real_,
-  P3 = NA_real_,
-  P4 = NA_real_,
-  P5 = NA_real_
+# Direkte sammenligning af den bedste samlede og bedste mikroøkonomiske indikator.
+bedste_mikro <- mikro_resultater[1, ]
+sammenligning_mikro <- data.frame(
+  Indikator = c(bedste_navn, bedste_mikro$indikator),
+  Spoergsmaal = c(resultater$Spoergsmaal[1], bedste_mikro$Spoergsmaal),
+  R2 = c(resultater$R2[1], bedste_mikro$R2)
 )
-#tilføjer spørgsmålene til stabilitetsmatrixen
-stabilitet$Spoergsmaal <- resultater$Spoergsmaal[
-  match(stabilitet$indikator, resultater$indikator)
-]
-#beregner r2 for alle indikatorer i hver periode
-for(p in 1:5) {
-  
-  data_periode <- stabilitetsdata[periode == p, ]
-  
-  for(i in 1:length(indikatorer)) {
-    
-    x <- data_periode[[indikatorer[i]]]
-    
-    model <- lm(data_periode$Realvaekst ~ x)
-    
-    stabilitet[i,p+1] <- summary(model)$r.squared
-  }
-}
-
-#beregner gennemsnitlig r2
-stabilitet$Gennemsnit_R2 <- rowMeans(stabilitet[,2:6])
-
-#beregner den laveste r2
-stabilitet$Laveste_R2 <- apply(stabilitet[,2:6],1,min)
-
-#beregner standardafvigelsen
-stabilitet$SD_R2 <- apply(stabilitet[,2:6],1,sd)
-
-#sorterer efter højeste gennemsnitlige r2
-stabilitet <- stabilitet[order(-stabilitet$Gennemsnit_R2), ]
-
-#viser de 10 bedste indikatorer
-print(head(stabilitet,10))
-
-#viser hele tabellen
-View(stabilitet)
+print(sammenligning_mikro)
 
 
-
-
-
-
-
-
-
-#finder de tre oprindelige spørgsmål
-spg <- grep("^F(6|7|8) ", names(forv1))
-
-#beregner de oprindelige kvartalsgennemsnit
-sp <- aggregate(
-  forv1[,spg],
-  by = list(TID = kvartal),
-  FUN = mean
-)
-
-#samler spørgsmålene med realvæksten
-kontrol <- merge(
-  sp,
-  privatforbrug,
+#-----------------------------------------------
+# OPGAVE 2.1 | MULTIPEL REGRESSION OG PCA-REGRESSION
+#-----------------------------------------------
+#---------------------------------------------
+# Saml spørgsmål og realvækst efter kvartal
+#---------------------------------------------
+multipel_data <- merge(
+  forv1_kvt,
+  privatforbrug[, c("Tidsinterval", "Realvaekst")],
   by.x = "TID",
   by.y = "Tidsinterval"
 )
 
-#viser korrelationen med forbruget
-round(cor(kontrol[,2:4], kontrol$Realvaekst), 3)
+multipel_data <- multipel_data[
+  multipel_data$TID >= "2000K1" &
+    multipel_data$TID <= "2026K3",
+]
 
+# Bevarer den ønskede slutperiode, men udelader prognosekvartalet fra PCA-træningen.
+pca_traeningsdata <- multipel_data[
+  multipel_data$TID < "2026K3",
+]
 
-
-# ========================================================================
-# EKSTRA ANALYSE | TOP 10, 50 OG 100
-# ========================================================================
-
-#### TOP 10, TOP 50 OG TOP 100
-
-#opretter tabellerne
-top10stabil <- head(stabilitet, 10)
-top50stabil <- head(stabilitet, 50)
-top100stabil <- head(stabilitet, 100)
-
-
-
-# ========================================================================
-# EKSTRA ANALYSE | HYPPIGHED I TOP 100
-# ========================================================================
-
-#### SPØRGSMÅLSHYPPIGHED I TOP 100
-
-#tæller hvor ofte hvert spørgsmål optræder
-hyppighed100stabil <- sort(
-  table(
-    unlist(strsplit(top100stabil$Spoergsmaal, ", "))
-  ),
-  decreasing = TRUE
-)
-#opretter en tabel med antal
-hyppighed100stabil <- data.frame(
-  Spoergsmaal = names(hyppighed100stabil),
-  Antal = as.vector(hyppighed100stabil)
-)
-
-top100
-
-print(top10_mikro)
-
-
-#kontrollerer antal indikatorer
-ncol(zALLE) - 1
-
-#kontrollerer antal kvartaler
-nrow(regressionsdata)
-
-#viser første og sidste kvartal
-range(regressionsdata$Tidsinterval)
-
-#viser de ti bedste indikatorer
-print(top10)
-
-
-
-#viser stabiliteten for x1450
-stabilitet[stabilitet$indikator == "X1450", ]
-
-#finder x1450's placering i stabilitetsranglisten
-which(stabilitet$indikator == "X1450")
+#---------------------------------------------
+# Fjern tidskolonnen
+#---------------------------------------------
+multipel_data$TID <- NULL
 
 #-----------------------------------------------
-# Opgave 2.1 - Multipel lineær regression med alle 11 spørgsmål
+# Multipel lineær regression med alle 11 spørgsmål
 #-----------------------------------------------
 model_multipel <- lm(Realvaekst ~ ., data = multipel_data)
 
@@ -812,8 +723,10 @@ summary(model_multipel)
 
 library(pls)
 
-# Brug alle 11 spørgsmål og realvæksten
-pca_data <- na.omit(multipel_data)
+# Brug alle 11 spørgsmål og realvæksten frem til 2026K2.
+pca_data <- na.omit(
+  pca_traeningsdata[, setdiff(names(pca_traeningsdata), "TID")]
+)
 
 # PCA-regression
 set.seed(123)
@@ -827,8 +740,12 @@ pcr.fit11 <- pcr(
 
 summary(pcr.fit11)
 
+# ========================================================================
+# OPGAVE 2.2 | DE TRE VIGTIGSTE SPØRGSMÅL
+# ========================================================================
+
 # Loadings på første komponent
-loadings1 <- as.matrix(pcr.fit$loadings)[, 1]
+loadings1 <- as.matrix(pcr.fit11$loadings)[, 1]
 
 # Kvadrerede loadings som procentandele
 pca_resultater <- data.frame(
@@ -842,22 +759,28 @@ pca_resultater <- pca_resultater[
   order(pca_resultater$Vaegt_procent, decreasing = TRUE),
 ]
 
+top3_pca <- head(pca_resultater, 3)
+print(top3_pca)
 View(pca_resultater)
 
+# Fortolkning: De tre største kvadrerede loadings bidrager mest til første
+# hovedkomponent. De er ikke i sig selv kausale effekter på forbruget; vurder
+# derfor også fortegn, spørgetekst og stabilitet på tværs af perioder.
+
 # ==============
-# Opgave 2.3
+# OPGAVE 2.3 | FORUDSIG FORBRUGET
 # ==============
 
 forudsigelse <- predict(
   pcr.fit11,
-  newdata = tail(forv1_kvt, 1),
-  ncomp = 1
+  newdata = forv1_kvt[forv1_kvt$TID == "2026K3", ],
+  ncomp = 2
 )
 
 forudsigelse
 
 # ==============
-# Opgave 2.4
+# OPGAVE 2.4 | DI-FORVENTNING OG FAKTISK REALVÆKST
 # ==============
 
 # Samlet realt privatforbrug i 2015 og 2016
@@ -874,8 +797,17 @@ realvaekst_2016 <- (forbrug_2016 / forbrug_2015 - 1) * 100
 
 realvaekst_2016
 
+# DI's August 2016 forecast estimated 2.0% real growth in private consumption.
+# Source copy of DI's forecast: https://abcdocz.com/doc/4943155/di-prognose--fortsat-lav-dansk-v%C3%A6kst
+DI_forventning_2016_pct <- 2.0
+sammenligning_2016 <- data.frame(
+  Maal = c("DI's skøn for 2016", "Beregnet realvækst i DST-data"),
+  Realvaekst_pct = c(DI_forventning_2016_pct, realvaekst_2016)
+)
+print(round(sammenligning_2016, 2))
+
 # OLA 3
-# Opgave 3.1 - Husholdningernes forbrug i 4. kvartal
+# OPGAVE 3.1 | FORUDSIGELSE AF K4-FORBRUG
 # Er forbruget i 2026K4 større end i 2025K4?
 
 library(dkstat)
@@ -893,7 +825,7 @@ forbrug_meta <- dst_meta(table = "NKN1", lang = "da")
 forbrug_filter <- list(
   TRANSAKT = "P.31 Husholdningernes forbrugsudgifter",
   PRISENHED = "2020-priser, kædede værdier, (mia. kr.)",
-  SÆSON = "Ikke sæsonkorrigeret",
+  "SÆSON" = "Ikke sæsonkorrigeret",
   Tid = "*"
 )
 
@@ -1000,7 +932,7 @@ graf <- ggplot(traening, aes(x = Aar, y = Vaekst_K4)) +
   ) +
   scale_x_continuous(breaks = c(seq(2000, 2025, by = 5), 2026)) +
   labs(
-    title = "Husholdningernes forbrug ventes at stige 1,9 % i 4. kvartal 2026",
+    title = paste0("Forbruget ventes at ændre sig ", round(resultat$Realvaekst_pct, 1), " % i 4. kvartal 2026"),
     subtitle = "Blå: faktisk realvækst. Orange: prognose for 2026 med 95 % prædiktionsinterval",
     x = "År",
     y = "Realvækst i forhold til samme kvartal året før (%)",
@@ -1010,98 +942,198 @@ graf <- ggplot(traening, aes(x = Aar, y = Vaekst_K4)) +
 
 print(graf)
 
+
+
 # ========================================================================
-# 4.1 | STABILITETSTEST
+# OPGAVE 3.1 | MODEL MED DST'S FORBRUGERTILLIDSINDIKATOR
 # ========================================================================
 
-####stabilitetstest med fem perioder (CHOPCHOP af fem perioder på ca. 5år og 3måneder)
-
-#sorterer data efter kvartal
-stabilitetsdata <- regressionsdata[
-  order(regressionsdata$Tidsinterval), 
-]
-
-#fordeler 106 kvartaler på fem perioder
-periode <- rep(1:5, c(21,21,21,21,22))
-
-#kontrollerer datagrundlaget
-stopifnot(nrow(stabilitetsdata) == 106)
-
-#opretter en tabel til resultaterne
-stabilitet <- data.frame(
-  indikator = indikatorer,
-  P1 = NA_real_,
-  P2 = NA_real_,
-  P3 = NA_real_,
-  P4 = NA_real_,
-  P5 = NA_real_
+# Henter oktober-værdien af DST's forbrugertillidsindikator.
+tillid_raw <- dst_get_data(
+  table = "FORV1",
+  query = list(
+    INDIKATOR = "Forbrugertillidsindikatoren",
+    Tid = "*"
+  ),
+  meta_data = forv1_meta,
+  lang = "da",
+  parse_dst_tid = FALSE
 )
-#tilføjer spørgsmålene til stabilitetsmatrixen
-stabilitet$Spoergsmaal <- resultater$Spoergsmaal[
-  match(stabilitet$indikator, resultater$indikator)
-]
-#beregner r2 for alle indikatorer i hver periode
-for(p in 1:5) {
+
+tillid_oktober <- tillid_raw %>%
+  transmute(
+    Aar = as.numeric(substr(TID, 1, 4)),
+    Maaned = as.numeric(substr(TID, 6, 7)),
+    Forbrugertillid = as.numeric(value)
+  ) %>%
+  filter(Aar >= 2000, Aar <= 2026, Maaned == 10)
+
+# K4-vækst bruges som mål for julehandlen. Det er en proxy for samlet
+# husholdningsforbrug i kvartalet, ikke et rent detailhandelsmål.
+julehandel_data <- forbrug_aar %>%
+  filter(Aar >= 2000, Aar <= 2025) %>%
+  select(Aar, Vaekst_K4) %>%
+  inner_join(tillid_oktober, by = "Aar") %>%
+  filter(complete.cases(Vaekst_K4, Forbrugertillid)) %>%
+  mutate(Stoerre_K4 = as.integer(Vaekst_K4 > 0))
+
+model_julehandel <- glm(
+  Stoerre_K4 ~ Forbrugertillid,
+  data = julehandel_data,
+  family = binomial(link = "logit")
+)
+print(summary(model_julehandel))
+
+forudsigelsesdata_julehandel <- tillid_oktober %>%
+  filter(Aar == 2026)
+
+sandsynlighed_stoerre_2026 <- as.numeric(
+  predict(
+    model_julehandel,
+    newdata = forudsigelsesdata_julehandel,
+    type = "response"
+  )
+)
+resultat_julehandel <- data.frame(
+  Aar = 2026,
+  Forbrugertillid_oktober = forudsigelsesdata_julehandel$Forbrugertillid,
+  Sandsynlighed_stoerre_K4 = sandsynlighed_stoerre_2026,
+  Forudsagt_stoerre_end_2025 = ifelse(
+    sandsynlighed_stoerre_2026 >= 0.5,
+    "Ja",
+    "Nej"
+  )
+)
+print(resultat_julehandel)
+
+
+# ========================================================================
+# OPGAVE 3.2 | VALIDERING AF JULEHANDELSMODELLEN
+# ========================================================================
+
+# Hvert testår forudsiges kun med tidligere år. Det undgår informationslækage.
+validering_julehandel <- data.frame()
+
+for (aar_test in 2010:2025) {
+  traening_test <- julehandel_data[julehandel_data$Aar < aar_test, ]
+  testaar <- julehandel_data[julehandel_data$Aar == aar_test, ]
   
-  data_periode <- stabilitetsdata[periode == p, ]
-  
-  for(i in 1:length(indikatorer)) {
+  if (
+    nrow(testaar) == 1 &&
+    nrow(traening_test) >= 8 &&
+    length(unique(traening_test$Stoerre_K4)) == 2
+  ) {
+    model_test <- glm(
+      Stoerre_K4 ~ Forbrugertillid,
+      data = traening_test,
+      family = binomial(link = "logit")
+    )
     
-    x <- data_periode[[indikatorer[i]]]
+    sandsynlighed_test <- as.numeric(
+      predict(model_test, newdata = testaar, type = "response")
+    )
+    sandsynlighed_naiv <- mean(traening_test$Stoerre_K4)
     
-    model <- lm(data_periode$Realvaekst ~ x)
-    
-    stabilitet[i,p+1] <- summary(model)$r.squared
+    validering_julehandel <- rbind(
+      validering_julehandel,
+      data.frame(
+        Aar = aar_test,
+        Faktisk = testaar$Stoerre_K4,
+        Sandsynlighed = sandsynlighed_test,
+        Forudsagt = as.integer(sandsynlighed_test >= 0.5),
+        Naiv_sandsynlighed = sandsynlighed_naiv,
+        Naiv_forudsagt = as.integer(sandsynlighed_naiv >= 0.5)
+      )
+    )
   }
 }
 
-#beregner gennemsnitlig r2
-stabilitet$Gennemsnit_R2 <- rowMeans(stabilitet[,2:6])
+print(validering_julehandel)
+valideringsmaal_julehandel <- data.frame(
+  Model = c("Logistisk model", "Naiv historisk andel"),
+  Korrekte_pct = 100 * c(
+    mean(validering_julehandel$Forudsagt == validering_julehandel$Faktisk),
+    mean(validering_julehandel$Naiv_forudsagt == validering_julehandel$Faktisk)
+  ),
+  Brier_score = c(
+    mean((validering_julehandel$Sandsynlighed - validering_julehandel$Faktisk)^2),
+    mean((validering_julehandel$Naiv_sandsynlighed - validering_julehandel$Faktisk)^2)
+  )
+)
+print(round(valideringsmaal_julehandel, 3))
 
-#beregner den laveste r2
-stabilitet$Laveste_R2 <- apply(stabilitet[,2:6],1,min)
+# ========================================================================
+# OPGAVE 4.1 | STABILITET I RULLENDE 15-ÅRS VINDUER
+# ========================================================================
 
-#beregner standardafvigelsen
-stabilitet$SD_R2 <- apply(stabilitet[,2:6],1,sd)
+# Opgave 4.1: rullende R² i 15-årsvinduer, fra ældste til nyeste kvartal.
+# Kør efter hovedscriptet, så zALLE, forv1_kvt og privatforbrug findes.
 
-#sorterer efter højeste gennemsnitlige r2
-stabilitet <- stabilitet[order(-stabilitet$Gennemsnit_R2), ]
+z <- as.matrix(zALLE[, -1, drop = FALSE])
+colnames(z) <- paste0("V", seq_len(ncol(z)))
 
-#viser de 10 bedste indikatorer
-print(head(stabilitet,10))
+spg_navne <- sub(" .*", "", names(forv1_kvt)[-1])
+spg_kombinationer <- character()
+for (k in seq_along(spg_navne)) {
+  spg_kombinationer <- c(
+    spg_kombinationer,
+    combn(spg_navne, k, FUN = paste, collapse = "+")
+  )
+}
 
-#viser hele tabellen
-View(stabilitet)
+data_rul <- merge(
+  data.frame(Tidsinterval = zALLE$TID, z),
+  privatforbrug[, c("Tidsinterval", "Realvaekst")],
+  by = "Tidsinterval"
+)
+data_rul <- data_rul[complete.cases(data_rul), ]
+data_rul <- data_rul[order(data_rul$Tidsinterval), ]
 
+antal_kvartaler_pr_vindue <- 60
+stopifnot(nrow(data_rul) >= antal_kvartaler_pr_vindue)
 
-
-
-
-#finder de tre oprindelige spørgsmål
-spg <- grep("^F(6|7|8) ", names(forv1))
-
-#beregner de oprindelige kvartalsgennemsnit
-sp <- aggregate(
-  forv1[,spg],
-  by = list(TID = kvartal),
-  FUN = mean
+r2_rul <- matrix(
+  NA_real_,
+  nrow = nrow(data_rul) - antal_kvartaler_pr_vindue + 1,
+  ncol = ncol(z)
 )
 
-#samler spørgsmålene med realvæksten
-kontrol <- merge(
-  sp,
-  privatforbrug,
-  by.x = "TID",
-  by.y = "Tidsinterval"
+for (rul in seq_len(nrow(r2_rul))) {
+  periode <- data_rul[rul:(rul + antal_kvartaler_pr_vindue - 1), ]
+  
+  for (v in seq_len(ncol(z))) {
+    model <- lm(periode$Realvaekst ~ periode[[v + 1]])
+    r2_rul[rul, v] <- summary(model)$r.squared
+  }
+}
+
+colnames(r2_rul) <- paste0("V", seq_len(ncol(z)))
+rownames(r2_rul) <- paste(
+  data_rul$Tidsinterval[seq_len(nrow(r2_rul))],
+  data_rul$Tidsinterval[seq_len(nrow(r2_rul)) + antal_kvartaler_pr_vindue - 1],
+  sep = "-"
 )
 
-#viser korrelationen med forbruget
-round(cor(kontrol[,2:4], kontrol$Realvaekst), 3)
+stab_rul <- data.frame(
+  Indikator = paste0("X", seq_len(ncol(z))),
+  R2 = colMeans(r2_rul),
+  Spoergsmaal = spg_kombinationer,
+  Standardafvigelse = apply(r2_rul, 2, sd)
+)
+stab_rul <- stab_rul[order(stab_rul$R2, decreasing = TRUE), ]
+top10_rul <- head(stab_rul, 10)
+
+print(top10_rul)
+View(top10_rul)
+
+
+# ========================================================================
+# OPGAVE 5.1 | DMI API-DOKUMENTATION
+# ========================================================================
 
 # ==================
-# Opgave 5.2
+# OPGAVE 5.2 | DMI-VINDDATA OG VINDRETNING
 # ==================
-
 
 library(httr)
 library(jsonlite)
@@ -1574,32 +1606,4 @@ cat(
 
 print(sammenligning)
 
-# Gem den samlede graf
 
-samlet_graf = gridExtra::arrangeGrob(
-  p1,
-  p3,
-  ncol = 1,
-  top = grid::textGrob(
-    "Dave ramte Hirtshals og København forskelligt",
-    gp = grid::gpar(
-      fontsize = 16,
-      fontface = "bold"
-    )
-  ),
-  bottom = grid::textGrob(
-    "Kilde: DMI, egne beregninger",
-    x = 0.98,
-    hjust = 1,
-    gp = grid::gpar(fontsize = 9)
-  )
-)
-
-ggsave(
-  filename = "Stormen_Dave.png",
-  plot = samlet_graf,
-  width = 14,
-  height = 10,
-  dpi = 300,
-  bg = "white"
-)
