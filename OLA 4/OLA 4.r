@@ -641,7 +641,7 @@ Plot1
 
 # Plot cirkelflyets rute
 Cirkelfly <- readRDS(url(
-  "https://raw.githubusercontent.com/majakobsen/EksamensportefoeljeGRP4/main/OLA%204/circMT.rds",
+  "https://raw.githubusercontent.com/majakobsen/EksamensportefoeljeGRP4/main/OLA%204/OpenSkyDependencies/circMT.rds",
   open = "rb"
 ))
 View(Cirkelfly)
