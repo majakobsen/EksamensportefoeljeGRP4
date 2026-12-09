@@ -64,7 +64,9 @@ res <- GET(fullurl,add_headers(Authorization = paste("Bearer", token)))
 rescontent <- content(res, as="text")
 resretval <- jsonlite::fromJSON(rescontent)
 statedfpr <- as.data.frame(resretval$states)
-# find all icaos and put in vector
+
+#Put alle ICAO i en vektor
+
 icaov=statedfpr$V1
 
 baseurl="https://opensky-network.org/api"
