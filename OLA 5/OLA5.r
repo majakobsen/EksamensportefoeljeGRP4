@@ -156,6 +156,7 @@ df <- regnskaber |>
     branche = .data[[branche_kol]],
     afkast = .data[[afkast_kol]],
     soliditet = .data[[soliditet_kol]]
+    balance = log(.data[[balance_kol]])
   )
 
 kilde <- paste(
