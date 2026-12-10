@@ -17,4 +17,3 @@ kor_data <- newhomesny[, c("liggetid",
                            "alder",
                            "værelser")]
 cor(kor_data)
-
