@@ -13,7 +13,7 @@ effekt_corona <- realvaekst |>
 
 print(effekt_corona)
 
-ggplot(effekt_corona, aes(x = lande, y = gennemsnit_pct)) + geom_col(fill="#2563EB") +
+ggplot(effekt_corona, aes(x = land, y = gennemsnit_pct)) + geom_col(fill="#2563EB") +
   labs(
     x = "Land",
     y = "Gennemsnitlig realvækst %",
