@@ -417,14 +417,14 @@ graf_DI <- ggplot(forbrug_DI, aes(x = Tidsinterval)) +
   # Realvækst som blå søjler
   geom_col(
     aes(y = Realvaekst * 25 / 8),
-    fill = #1595D3,
+    fill = "#1595D3",
     width = 0.8
   ) +
   
   # Forbrugertillid som grå linje
   geom_line(
     aes(y = DI_FTI, group = 1),
-    colour = #666666,
+    colour = "#666666",
     linewidth = 1
   ) +
   
@@ -456,7 +456,7 @@ graf_DI <- ggplot(forbrug_DI, aes(x = Tidsinterval)) +
     axis.title = element_text(size = 10),
     axis.text = element_text(size = 8),
     axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5),
-    panel.grid.major.y = element_line(colour = #D9D9D9, linewidth = 0.5),
+    panel.grid.major.y = element_line(colour = "#D9D9D9", linewidth = 0.5),
     panel.grid.major.x = element_blank(),
     panel.grid.minor = element_blank(),
     plot.caption = element_text(size = 8, hjust = 0)
@@ -473,14 +473,14 @@ graf_DST <- ggplot(forbrug_DST, aes(x = Tidsinterval)) +
   # Realvækst som blå søjler
   geom_col(
     aes(y = Realvaekst * 25 / 8),
-    fill = #1595D3,
+    fill = "#1595D3",
     width = 0.8
   ) +
   
   # Forbrugertillid som grå linje
   geom_line(
     aes(y = DST_FTI, group = 1),
-    colour = #666666,
+    colour = "#666666",
     linewidth = 1
   ) +
   
@@ -512,7 +512,7 @@ graf_DST <- ggplot(forbrug_DST, aes(x = Tidsinterval)) +
     axis.title = element_text(size = 10),
     axis.text = element_text(size = 8),
     axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5),
-    panel.grid.major.y = element_line(colour = #D9D9D9, linewidth = 0.5),
+    panel.grid.major.y = element_line(colour = "#D9D9D9", linewidth = 0.5),
     panel.grid.major.x = element_blank(),
     panel.grid.minor = element_blank(),
     plot.caption = element_text(size = 8, hjust = 0)
@@ -525,12 +525,12 @@ forbrug_X1450$X1450 <- as.numeric(forbrug_X1450$X1450)
 graf_X1450 <- ggplot(forbrug_X1450, aes(x = Tidsinterval)) +
   geom_col(
     aes(y = Realvaekst * 25 / 8),
-    fill = #1595D3,
+    fill = "#1595D3",
     width = 0.8
   ) +
   geom_line(
     aes(y = X1450, group = 1),
-    colour = #666666,
+    colour = "#666666",
     linewidth = 1
   ) +
   scale_y_continuous(
@@ -631,12 +631,12 @@ ggplot(
   aes(x = Model, y = Realvaekst)
 ) +
   geom_col(
-    fill = #1595D3,
+    fill = "#1595D3",
     width = 0.38
   ) +
   geom_hline(
     yintercept = 0,
-    colour = "#666666",
+    colour = ""#666666"",
     linewidth = 0.8
   ) +
   geom_text(
@@ -712,7 +712,7 @@ ggplot(
       margin = margin(t = 8)
     ),
     panel.grid.major.y = element_line(
-      colour = #D9D9D9,
+      colour = "#D9D9D9",
       linewidth = 0.5
     ),
     panel.grid.major.x = element_blank(),
@@ -1070,14 +1070,14 @@ ggplot(
   aes(x = Forudsagt, y = Residual)
 ) +
   geom_point(
-    colour = "#1595D3",
+    colour = ""#1595D3"",
     size = 2,
     alpha = 0.7
   ) +
   geom_hline(
     yintercept = 0,
     linetype = "dashed",
-    colour = "#666666"
+    colour = ""#666666""
   ) +
   facet_wrap(~ Model, ncol = 3) +
   labs(
