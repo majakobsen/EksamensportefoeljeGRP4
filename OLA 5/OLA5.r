@@ -1,6 +1,7 @@
 library(ggplot2)
 library(dplyr)
 library(ggpubr)
+library(plumber)
 library(ordinal)
 
 # ===========================
@@ -8,7 +9,7 @@ library(ordinal)
 # ===========================
 
 afstand <- read.csv(
-  "https://raw.githubusercontent.com/majakobsen/EksamensportefoeljeGRP4/refs/heads/main/OLA%205/DistanceFil1.1"
+  "https://raw.githubusercontent.com/majakobsen/OLA5GRP4/refs/heads/main/DistanceFil1.1"
 )
 
 afstand <- afstand |>
@@ -103,23 +104,36 @@ ggplot(
 # Opgave 2 - Distance Logger
 # ===========================
 
-# Indsæt kode fra afstandsensor.ino her
 
 
 # ===========================
-# Opgave 3.1 - Visualiser svar
+# Opgave 3 - CLM
 # ===========================
+library(dplyr)
+library(ggplot2)
+library(ggpubr)
+library(ordinal)
 
 regnskaber <- read.csv2(
   "https://raw.githubusercontent.com/majakobsen/OLA5GRP4/main/regnskaber_industri_transport_byg_5_25000_ansatte_anonym.csv",
   fileEncoding = "Windows-1252"
 )
 
+#Tilføj virksomhedsalder
+
+dato <- as.Date(regnskaber$Etableringsdato, format = "%Y-%m-%d")
+regnskaber$Virksomhedsalder <- 2020 - as.integer(format(dato, "%Y"))
+
+
 # Find de relevante kolonner
 branche_kol <- regnskaber |>
   select(matches("^Branchebetegnelse")) |>
   names() |>
   first()
+
+branchekode_kol <- names(regnskaber)[
+  grepl("^Branchekode", names(regnskaber))
+][1]
 
 afkast_kol <- regnskaber |>
   select(matches("^Afkastningsgrad.*2020")) |>
@@ -131,11 +145,21 @@ soliditet_kol <- regnskaber |>
   names() |>
   first()
 
-#find kolonnen for balance i 2020
 balance_kol <- regnskaber |>
   select(matches("^Balance.*2020")) |>
   names() |>
   first()
+
+alder_kol <- "Virksomhedsalder"
+
+Likviditetsgrad_kol <- names(regnskaber)[
+  grepl("^Likviditetsgrad.*2020", names(regnskaber))
+][1]
+
+Egenkapitalforrentning_kol <- names(regnskaber)[
+  grepl("^Egenkapital\\.forrentning.*2020", names(regnskaber))
+][1]
+
 
 # Første kolonne indeholder svarene
 svar_kol <- names(regnskaber)[1]
@@ -149,6 +173,63 @@ svarniveauer <- c(
   "Ved ikke"
 )
 
+# Tilføj både 10-grupperingens overgruppe og 19-grupperingen fra DST
+regnskaber <- regnskaber |>
+  mutate(
+    branchekode = as.numeric(.data[[branchekode_kol]]),
+    branchekode_2cifret = floor(branchekode / 10000),
+    
+    overgruppe_10 = case_when(
+      branchekode == 999999 ~ "Uoplyst aktivitet",
+      branchekode_2cifret %in% 1:3 ~ "Landbrug, skovbrug og fiskeri",
+      branchekode_2cifret %in% c(5:33, 35:39) ~
+        "Industri, råstoffer, forsyning",
+      branchekode_2cifret %in% 41:43 ~ "Bygge og anlæg",
+      branchekode_2cifret %in% c(45:47, 49:53, 55:56) ~
+        "Handel og transport mv.",
+      branchekode_2cifret %in% 58:63 ~ "Information og kommunikation",
+      branchekode_2cifret %in% 64:66 ~ "Finansiering og forsikring",
+      branchekode_2cifret == 68 ~ "Ejendomshandel og udlejning",
+      branchekode_2cifret %in% 69:82 ~ "Erhvervsservice",
+      branchekode_2cifret %in% 84:88 ~
+        "Off. adm., undervisn., sundhed",
+      branchekode_2cifret %in% 90:99 ~
+        "Kultur, fritid, anden service",
+      TRUE ~ NA_character_
+    ),
+    
+    branchegruppe_19 = case_when(
+      branchekode == 999999 ~ "Uoplyst aktivitet",
+      branchekode_2cifret %in% 1:3 ~ "Landbrug, skovbrug og fiskeri",
+      branchekode_2cifret %in% 5:9 ~ "Råstofindvinding",
+      branchekode_2cifret %in% 10:33 ~ "Industri",
+      branchekode_2cifret == 35 ~ "Energiforsyning",
+      branchekode_2cifret %in% 36:39 ~
+        "Vandforsyning og renovation",
+      branchekode_2cifret %in% 41:43 ~ "Bygge og anlæg",
+      branchekode_2cifret %in% 45:47 ~ "Handel",
+      branchekode_2cifret %in% 49:53 ~ "Transport",
+      branchekode_2cifret %in% 55:56 ~ "Hoteller og restauranter",
+      branchekode_2cifret %in% 58:63 ~
+        "Information og kommunikation",
+      branchekode_2cifret %in% 64:66 ~
+        "Finansiering og forsikring",
+      branchekode_2cifret == 68 ~ "Ejendomshandel og udlejning",
+      branchekode_2cifret %in% 69:75 ~ "Videnservice",
+      branchekode_2cifret %in% 77:82 ~
+        "Rejsebureauer, rengøring mv.",
+      branchekode_2cifret == 84 ~ "Off. adm., forsvar og politi",
+      branchekode_2cifret == 85 ~ "Undervisning",
+      branchekode_2cifret %in% 86:88 ~ "Sundhed og socialvæsen",
+      branchekode_2cifret %in% 90:93 ~ "Kultur og fritid",
+      branchekode_2cifret %in% c(94:97, 99) ~
+        "Andre serviceydelser mv.",
+      TRUE ~ NA_character_
+    )
+  )
+
+# Opret analyse-df. Den indeholder også overgruppe_10 og branchegruppe_19
+# fra regnskaber. Ved ikke bevares her.
 df <- regnskaber |>
   mutate(
     svar = .data[[svar_kol]],
@@ -157,7 +238,10 @@ df <- regnskaber |>
     branche = .data[[branche_kol]],
     afkast = .data[[afkast_kol]],
     soliditet = .data[[soliditet_kol]],
-    balance = log(.data[[balance_kol]])
+    balance = log(.data[[balance_kol]]),
+    Likviditet = .data[[Likviditetsgrad_kol]],
+    Egenkapitalensforretning = .data[[Egenkaptialensforretning_kol]],
+    Alder = .data[[alder_kol]]
   )
 
 kilde <- paste(
@@ -165,7 +249,11 @@ kilde <- paste(
   "| Egne beregninger"
 )
 
-# Samlet fordeling af svar
+# ===========================
+# Opgave 3.1 - Visualiser svar
+# ===========================
+
+# Samlet fordeling af svar. Ved ikke indgår.
 fordeling <- df |>
   count(svar, .drop = FALSE) |>
   mutate(procent = n / sum(n) * 100)
@@ -184,28 +272,28 @@ ggplot(fordeling, aes(x = svar, y = procent)) +
   ) +
   theme_minimal()
 
-
-# Find de fire største brancher
-top4 <- df |>
-  filter(!is.na(branche)) |>
-  count(branche, sort = TRUE) |>
+# Find de fire største overgrupper i 10-grupperingen
+top4_overgrupper <- df |>
+  filter(!is.na(overgruppe_10)) |>
+  count(overgruppe_10, sort = TRUE) |>
   slice_head(n = 4) |>
-  pull(branche)
+  pull(overgruppe_10)
 
-# Beregn svarfordelingen inden for hver branche
-branche_svar <- df |>
-  filter(branche %in% top4) |>
-  group_by(branche) |>
+# Beregn svarfordelingen inden for hver overgruppe.
+# Ved ikke indgår i disse beskrivende fordelinger.
+overgruppe_svar <- df |>
+  filter(overgruppe_10 %in% top4_overgrupper) |>
+  group_by(overgruppe_10) |>
   count(svar, .drop = FALSE) |>
   mutate(procent = n / sum(n) * 100) |>
   ungroup()
 
-# Funktion til et plot for én branche
-lav_brancheplot <- function(branchenavn) {
-  branche_svar |>
-    filter(branche == branchenavn) |>
+# Funktion til et plot for én overgruppe
+lav_overgruppeplot <- function(overgruppenavn) {
+  overgruppe_svar |>
+    filter(overgruppe_10 == overgruppenavn) |>
     ggplot(aes(x = svar, y = procent)) +
-    geom_col(fill = "steelblue") +
+    geom_col(fill = "black") +
     geom_text(
       aes(label = paste0(round(procent, 1), "%")),
       vjust = -0.5
@@ -214,7 +302,7 @@ lav_brancheplot <- function(branchenavn) {
       expand = expansion(mult = c(0, 0.15))
     ) +
     labs(
-      title = branchenavn,
+      title = overgruppenavn,
       x = NULL,
       y = "Procent af svar",
       caption = kilde
@@ -228,11 +316,11 @@ lav_brancheplot <- function(branchenavn) {
     )
 }
 
-# Lav et plot for hver af de fire største brancher
-plot1 <- lav_brancheplot(top4[1])
-plot2 <- lav_brancheplot(top4[2])
-plot3 <- lav_brancheplot(top4[3])
-plot4 <- lav_brancheplot(top4[4])
+# Lav et plot for hver af de fire største overgrupper
+plot1 <- lav_overgruppeplot(top4_overgrupper[1])
+plot2 <- lav_overgruppeplot(top4_overgrupper[2])
+plot3 <- lav_overgruppeplot(top4_overgrupper[3])
+plot4 <- lav_overgruppeplot(top4_overgrupper[4])
 
 # Vis de fire plots samlet
 ggarrange(
@@ -241,11 +329,10 @@ ggarrange(
   nrow = 2
 )
 
-
-# Samlet søjlediagram for de fire største brancher
+# Samlet søjlediagram for de fire største overgrupper
 ggplot(
-  branche_svar,
-  aes(x = svar, y = procent, fill = branche)
+  overgruppe_svar,
+  aes(x = svar, y = procent, fill = overgruppe_10)
 ) +
   geom_vline(
     xintercept = seq_len(length(svarniveauer) - 1) + 0.5,
@@ -267,10 +354,10 @@ ggplot(
     expand = expansion(mult = c(0, 0.25))
   ) +
   labs(
-    title = "Svarfordeling i de fire største brancher",
+    title = "Svarfordeling i de fire største overgrupper",
     x = "Svar",
     y = "Procent af svar",
-    fill = "Branche",
+    fill = "Overgruppe",
     caption = kilde
   ) +
   theme_minimal() +
@@ -279,12 +366,11 @@ ggplot(
     legend.position = "top"
   )
 
-
 # ===========================
 # Økonomi fordelt på svar
 # ===========================
 
-# Median afkastningsgrad i 2020
+# Median afkastningsgrad i 2020. Ved ikke indgår som svargruppe.
 afkastningsgrad <- df |>
   group_by(svar) |>
   summarise(
@@ -316,8 +402,7 @@ ggplot(
   ) +
   theme_minimal(base_size = 14)
 
-
-# Median soliditetsgrad i 2020
+# Median soliditetsgrad i 2020. Ved ikke indgår som svargruppe.
 soliditetsgrad <- df |>
   group_by(svar) |>
   summarise(
@@ -349,9 +434,8 @@ ggplot(
   ) +
   theme_minimal(base_size = 14)
 
-
 # ===========================
-# Opgave 3.2 - Cumulative Link Model
+# Opgave 3.2 - Cumulative Link Models
 # ===========================
 
 modeldata <- df |>
@@ -451,7 +535,6 @@ model_4 <- clm(
 )
 
 summary(model_4)
-
 
 # ===========================
 # Opgave 3.3 - Illustration af afkastningsgrad
