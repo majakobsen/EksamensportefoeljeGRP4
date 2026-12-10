@@ -519,8 +519,6 @@ statedfpr <- as.data.frame(resretval$states)
 
 icaov=statedfpr$V1
 
-baseurl="https://opensky-network.org/api"
-endpoint="/states/all"
 toturl=str_c(baseurl,endpoint)
 token=getToken()
 rawres=GET(
@@ -732,11 +730,6 @@ boxDF <- as.data.frame(
 names(boxDF) <- names(currentDF)
 icaoListe <- unique(boxDF$icao24)
 
-HeaderPath <- c(
-  "time", "latitude", "longitude",
-  "baro_altitude", "true_track", "on_ground"
-)
-
 KursDF <- tibble(
   icao24 = character(),
   time = double(),
@@ -832,12 +825,6 @@ rdsFiler <- list.files(
 )
 
 # AI SLUT
-
-rdsFiler <- list.files(
-  rdsMappe,
-  pattern = "\\.rds$",
-  full.names = TRUE
-)
 
 offIcao <- unique(unlist(
   lapply(rdsFiler, function(fil) readRDS(fil)$icao24)
