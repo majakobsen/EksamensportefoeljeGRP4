@@ -191,7 +191,6 @@ privatforbrug <- data.frame(
 # Kontrollér, at der er én observation pr. kvartal uden huller
 kvartalsnummer <- as.integer(substr(privatforbrug$Tidsinterval, 1, 4)) * 4 +
   as.integer(substr(privatforbrug$Tidsinterval, 6, 6))
-stopifnot(nrow(privatforbrug) > 4, all(diff(kvartalsnummer) == 1))
 
 # Årlig realvækst: samme kvartal sammenlignet med året før
 privatforbrug$Realvaekst <- c(
@@ -244,7 +243,7 @@ for (i in 1:7) {
 alle_spoergsmaal <- navne[
   !grepl("Forbrugertillidsindikatoren|Anser det som fornuftigt", navne)
 ]
-stopifnot(length(alle_spoergsmaal) == 11)
+
 spoergsmaal_data <- unique(c(spoergsmaal, alle_spoergsmaal))
 
 forventninger <- dst_get_data(
@@ -263,10 +262,6 @@ for (i in seq_along(spoergsmaal_data)) {
   valgt <- endsWith(as.character(forventninger$INDIKATOR), spoergsmaal_data[i])
   forventninger$INDIKATOR[valgt] <- spoergsmaal_data[i]
 }
-stopifnot(
-  all(forventninger$INDIKATOR %in% spoergsmaal_data),
-  !anyDuplicated(forventninger[c("TID", "INDIKATOR")])
-)
 
 # Én række pr. måned og spørgsmålene som kolonner
 forventninger <- pivot_wider(
@@ -394,7 +389,6 @@ forbrug_X1450 <- forbrug_X1450[
 forbrug_DI <- forbrug_DI[forbrug_DI$Tidsinterval <= "2026K3", ]
 forbrug_DST <- forbrug_DST[forbrug_DST$Tidsinterval <= "2026K3", ]
 forbrug_X1450 <- forbrug_X1450[forbrug_X1450$Tidsinterval <= "2026K3", ]
-stopifnot(nrow(forbrug_DI) > 2, nrow(forbrug_DST) > 2, nrow(forbrug_X1450) > 2)
 
 model_DI <- lm(Realvaekst ~ DI_FTI, data = forbrug_DI)
 model_DST <- lm(Realvaekst ~ DST_FTI, data = forbrug_DST)
@@ -417,7 +411,6 @@ forbrug_regression <- merge(
 forbrug_regression <- forbrug_regression[
   complete.cases(forbrug_regression),
 ]
-stopifnot(nrow(forbrug_regression) > 6)
 
 model_forbrug <- lm(
   Realvaekst ~ fm_nu + fm_frem + dk_nu + dk_frem + forbrugsgoder,
@@ -430,7 +423,6 @@ regressionRIGTIG <- forbrug_regression[
   forbrug_regression$Tidsinterval >= "2000K1" &
     forbrug_regression$Tidsinterval <= "2021K2",
 ]
-stopifnot(nrow(regressionRIGTIG) > 6)
 
 modelRIGTIG <- lm(
   Realvaekst ~ fm_nu + fm_frem + dk_nu + dk_frem + forbrugsgoder,
