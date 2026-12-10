@@ -1,4 +1,150 @@
 # ===========================
+# Opgave 3 - CLM
+# ===========================
+library(dplyr)
+library(ggplot2)
+library(ggpubr)
+library(ordinal)
+
+regnskaber <- read.csv2(
+  "https://raw.githubusercontent.com/majakobsen/OLA5GRP4/main/regnskaber_industri_transport_byg_5_25000_ansatte_anonym.csv",
+  fileEncoding = "Windows-1252"
+)
+
+#Tilføj virksomhedsalder
+
+dato <- as.Date(regnskaber$Etableringsdato, format = "%Y-%m-%d")
+regnskaber$Virksomhedsalder <- 2020 - as.integer(format(dato, "%Y"))
+
+
+# Find de relevante kolonner
+branche_kol <- regnskaber |>
+  select(matches("^Branchebetegnelse")) |>
+  names() |>
+  first()
+
+branchekode_kol <- names(regnskaber)[
+  grepl("^Branchekode", names(regnskaber))
+][1]
+
+afkast_kol <- regnskaber |>
+  select(matches("^Afkastningsgrad.*2020")) |>
+  names() |>
+  first()
+
+soliditet_kol <- regnskaber |>
+  select(matches("^Soliditetsgrad.*2020")) |>
+  names() |>
+  first()
+
+balance_kol <- regnskaber |>
+  select(matches("^Balance.*2020")) |>
+  names() |>
+  first()
+
+alder_kol <- "Virksomhedsalder"
+
+Likviditetsgrad_kol <- names(regnskaber)[
+  grepl("^Likviditetsgrad.*2020", names(regnskaber))
+][1]
+
+Egenkapitalforrentning_kol <- names(regnskaber)[
+  grepl("^Egenkapital\\.forrentning.*2020", names(regnskaber))
+][1]
+
+
+# Første kolonne indeholder svarene
+svar_kol <- names(regnskaber)[1]
+
+svarniveauer <- c(
+  "Meget dårlige",
+  "Dårlige",
+  "Neutrale",
+  "Gode",
+  "Meget gode",
+  "Ved ikke"
+)
+
+# Tilføj både 10-grupperingens overgruppe og 19-grupperingen fra DST Brancheark (Denne del er lavet med Generativ AI)
+regnskaber <- regnskaber |>
+  mutate(
+    branchekode = as.numeric(.data[[branchekode_kol]]),
+    branchekode_2cifret = floor(branchekode / 10000),
+    
+    overgruppe_10 = case_when(
+      branchekode == 999999 ~ "Uoplyst aktivitet",
+      branchekode_2cifret %in% 1:3 ~ "Landbrug, skovbrug og fiskeri",
+      branchekode_2cifret %in% c(5:33, 35:39) ~
+        "Industri, råstoffer, forsyning",
+      branchekode_2cifret %in% 41:43 ~ "Bygge og anlæg",
+      branchekode_2cifret %in% c(45:47, 49:53, 55:56) ~
+        "Handel og transport mv.",
+      branchekode_2cifret %in% 58:63 ~ "Information og kommunikation",
+      branchekode_2cifret %in% 64:66 ~ "Finansiering og forsikring",
+      branchekode_2cifret == 68 ~ "Ejendomshandel og udlejning",
+      branchekode_2cifret %in% 69:82 ~ "Erhvervsservice",
+      branchekode_2cifret %in% 84:88 ~
+        "Off. adm., undervisn., sundhed",
+      branchekode_2cifret %in% 90:99 ~
+        "Kultur, fritid, anden service",
+      TRUE ~ NA_character_
+    ),
+    
+    branchegruppe_19 = case_when(
+      branchekode == 999999 ~ "Uoplyst aktivitet",
+      branchekode_2cifret %in% 1:3 ~ "Landbrug, skovbrug og fiskeri",
+      branchekode_2cifret %in% 5:9 ~ "Råstofindvinding",
+      branchekode_2cifret %in% 10:33 ~ "Industri",
+      branchekode_2cifret == 35 ~ "Energiforsyning",
+      branchekode_2cifret %in% 36:39 ~
+        "Vandforsyning og renovation",
+      branchekode_2cifret %in% 41:43 ~ "Bygge og anlæg",
+      branchekode_2cifret %in% 45:47 ~ "Handel",
+      branchekode_2cifret %in% 49:53 ~ "Transport",
+      branchekode_2cifret %in% 55:56 ~ "Hoteller og restauranter",
+      branchekode_2cifret %in% 58:63 ~
+        "Information og kommunikation",
+      branchekode_2cifret %in% 64:66 ~
+        "Finansiering og forsikring",
+      branchekode_2cifret == 68 ~ "Ejendomshandel og udlejning",
+      branchekode_2cifret %in% 69:75 ~ "Videnservice",
+      branchekode_2cifret %in% 77:82 ~
+        "Rejsebureauer, rengøring mv.",
+      branchekode_2cifret == 84 ~ "Off. adm., forsvar og politi",
+      branchekode_2cifret == 85 ~ "Undervisning",
+      branchekode_2cifret %in% 86:88 ~ "Sundhed og socialvæsen",
+      branchekode_2cifret %in% 90:93 ~ "Kultur og fritid",
+      branchekode_2cifret %in% c(94:97, 99) ~
+        "Andre serviceydelser mv.",
+      TRUE ~ NA_character_
+    )
+  )
+
+#100% AI slut
+
+# Opret analyse-df. Den indeholder også overgruppe_10 og branchegruppe_19
+# fra regnskaber. Ved ikke bevares her.
+df <- regnskaber |>
+  mutate(
+    svar = .data[[svar_kol]],
+    svar = if_else(svar == "Dårlig", "Dårlige", svar),
+    svar = factor(svar, levels = svarniveauer),
+    branche = .data[[branche_kol]],
+    afkast = .data[[afkast_kol]],
+    soliditet = .data[[soliditet_kol]],
+    balance = log(.data[[balance_kol]]),
+    Likviditet = .data[[Likviditetsgrad_kol]],
+    Alder = .data[[alder_kol]]
+  )
+
+kilde <- paste(
+  "Kilde: Spørgeskema om virksomheders lånemuligheder",
+  "| Egne beregninger"
+)
+
+
+
+# ===========================
 # Opgave 3.1 - Visualiser svar
 # ===========================
 
