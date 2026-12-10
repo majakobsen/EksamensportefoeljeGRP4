@@ -325,6 +325,8 @@ library(RMariaDB)
 library(DBI)
 library(dplyr)
 
+Sys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = "1")
+
 con <- dbConnect(
   RMariaDB::MariaDB(),
   host = "51.20.88.33",
