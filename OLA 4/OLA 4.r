@@ -850,7 +850,8 @@ View(Resultat34)
 # Opgave 3.5
 # -------------------
 
-outputMappe <- "C:/Users/Lasse/Desktop/R/OLA 4/Mistænkelige fly"
+outputMappe <- file.path(getwd(), "Mistænkelige fly")
+dir.create(outputMappe, showWarnings = FALSE, recursive = TRUE)
 
 # Gem hele tabellen
 write.csv2(
