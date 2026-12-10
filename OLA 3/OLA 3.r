@@ -81,103 +81,22 @@ View(forv1_kvt)
 
 #### BEREGNER ALLE 2047 INDIKATORER
 
-#indikatorer med 1 spørgsmål
-z1 <- matrix(0, ncol = 11, nrow = nrow(forv1_kvt))
+#laver tomt datasæt til alle 2047 indikatorer
+z <- matrix(0, ncol = 2047, nrow = nrow(forv1_kvt))
 
+#loop: for hvert kvartal beregnes gennemsnit af alle kombinationer med 1 til 11 spørgsmål
 for(i in 1:nrow(forv1_kvt)) {
-  z1[i,] <- as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)])
-}
-
-#indikatorer med 2 spørgsmål
-z2 <- matrix(0, ncol = 55, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z2[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 2
-  ))
-}
-
-#indikatorer med 3 spørgsmål
-z3 <- matrix(0, ncol = 165, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z3[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 3
-  ))
-}
-
-#indikatorer med 4 spørgsmål
-z4 <- matrix(0, ncol = 330, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z4[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 4
-  ))
-}
-
-#indikatorer med 5 spørgsmål
-z5 <- matrix(0, ncol = 462, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z5[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 5
-  ))
-}
-
-#indikatorer med 6 spørgsmål
-z6 <- matrix(0, ncol = 462, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z6[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 6
-  ))
-}
-
-#indikatorer med 7 spørgsmål
-z7 <- matrix(0, ncol = 330, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z7[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 7
-  ))
-}
-
-#indikatorer med 8 spørgsmål
-z8 <- matrix(0, ncol = 165, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z8[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 8
-  ))
-}
-
-#indikatorer med 9 spørgsmål
-z9 <- matrix(0, ncol = 55, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z9[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 9
-  ))
-}
-
-#indikatorer med 10 spørgsmål
-z10 <- matrix(0, ncol = 11, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z10[i,] <- colMeans(combn(
-    as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]), 10
-  ))
-}
-
-#indikatoren med alle 11 spørgsmål
-z11 <- matrix(0, ncol = 1, nrow = nrow(forv1_kvt))
-
-for(i in 1:nrow(forv1_kvt)) {
-  z11[i,] <- mean(as.numeric(forv1_kvt[i, 2:ncol(forv1_kvt)]))
+  x <- c()
+  
+  for(k in 1:11) {
+    x <- c(x, matrix(colMeans(matrix(as.numeric(combn(forv1_kvt[i,2:ncol(forv1_kvt)],k)),nrow=k)),nrow=1))
+  }
+  
+  z[i,] <- x
 }
 
 #samler alle indikatorer i én matrix
-zALLE <- cbind(z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11)
+zALLE <- z
 
 #giver indikatorerne navne fra x1 til x2047
 colnames(zALLE) <- paste0("X", 1:2047)
