@@ -131,6 +131,11 @@ soliditet_kol <- regnskaber |>
   names() |>
   first()
 
+balance_kol <- regnskaber |>
+  select(matches("^Balance.*2020")) |>
+  names() |>
+  first()
+
 # Første kolonne indeholder svarene
 svar_kol <- names(regnskaber)[1]
 
