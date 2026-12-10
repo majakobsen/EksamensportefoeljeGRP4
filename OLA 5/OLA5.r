@@ -131,6 +131,7 @@ soliditet_kol <- regnskaber |>
   names() |>
   first()
 
+#find kolonnen for balance i 2020
 balance_kol <- regnskaber |>
   select(matches("^Balance.*2020")) |>
   names() |>
@@ -155,7 +156,7 @@ df <- regnskaber |>
     svar = factor(svar, levels = svarniveauer),
     branche = .data[[branche_kol]],
     afkast = .data[[afkast_kol]],
-    soliditet = .data[[soliditet_kol]]
+    soliditet = .data[[soliditet_kol]],
     balance = log(.data[[balance_kol]])
   )
 
