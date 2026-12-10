@@ -107,4 +107,3 @@ BarPlot1 <- function() {
     farve = "#4386B5"
   )
 }
-
