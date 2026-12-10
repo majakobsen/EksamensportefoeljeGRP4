@@ -1598,33 +1598,3 @@ gridExtra::grid.arrange(
 )
 
 
-# ==========================================
-# 12. KONKLUSION I KONSOLLEN
-# ==========================================
-
-cat("\nKONKLUSION\n")
-
-cat(titel1, "\n")
-
-cat(titel3, "\n")
-
-cat(
-  "Hirtshals maksimum:",
-  round(hmax, 1),
-  "m/s\n"
-)
-
-cat(
-  "København maksimum:",
-  round(kmax, 1),
-  "m/s\n"
-)
-
-cat(
-  "Forskel:",
-  forskel,
-  "m/s\n"
-)
-
-print(sammenligning)
-
