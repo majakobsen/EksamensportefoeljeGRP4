@@ -636,11 +636,11 @@ ggplot(
   ) +
   geom_hline(
     yintercept = 0,
-    colour = ""#666666"",
+    colour = "#666666",
     linewidth = 0.8
   ) +
   geom_text(
-    aes(
+   aes(
       label = paste0(
         format(
           round(Realvaekst, 2),
@@ -1016,9 +1016,6 @@ ggsave(
   bg = "white"
 )
 
-# Vis, hvor billedet er gemt
-normalizePath("Realvaekst_og_kriser.png")
-
 # --------------------------------------------------
 
 
@@ -1070,14 +1067,14 @@ ggplot(
   aes(x = Forudsagt, y = Residual)
 ) +
   geom_point(
-    colour = ""#1595D3"",
+    colour = "#1595D3",
     size = 2,
     alpha = 0.7
   ) +
   geom_hline(
     yintercept = 0,
     linetype = "dashed",
-    colour = ""#666666""
+    colour = "#666666"
   ) +
   facet_wrap(~ Model, ncol = 3) +
   labs(
@@ -1916,7 +1913,6 @@ print(gennemsnit_pr_land)
 
 # -------------
 
-
 # ===== Originalfil: Opgave_5.3.R =====
 # Opgave 5.3
 #--------------
@@ -1929,11 +1925,11 @@ corona_sammenligning <- realvaekst |>
   group_by(geo) |>
   summarise(
     med_corona = mean(realvaekst_pct),
-    uden_corona = mean(realvaekst_pct[!corona]),
+    uden_corona = mean(realvaekst_pct[!corona])
   ) |>
   mutate(
     land = geo,
-    forskel_pctpoint = med_corona - uden_corona,
+    forskel_pctpoint = med_corona - uden_corona
   ) |>
   select(
     land, med_corona, uden_corona,
@@ -1958,7 +1954,7 @@ effekt_corona <- realvaekst |>
   filter(time >= "2020-Q1", time <= "2026-Q3") |>
   group_by(geo) |>
   summarise(
-    gennemsnit_pct = mean(realvaekst_pct),
+    gennemsnit_pct = mean(realvaekst_pct)
   ) |>
   mutate(land = geo) |>
   select(land, gennemsnit_pct) |>
@@ -1976,4 +1972,3 @@ ggplot(effekt_corona, aes(x = land, y = gennemsnit_pct)) + geom_col(fill="#2563E
   )
 
 
-# ===== Originalfil: t.r =====
