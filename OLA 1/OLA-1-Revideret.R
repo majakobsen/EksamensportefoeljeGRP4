@@ -269,15 +269,6 @@ for (i in 1:12) {
 
 View(nydf)
 
-snitdf <- data.frame()
-#loop tid! vi sender 12 rækker ind i vores tomme datasæt en for hver 3. uge
-for (i in 1:9) {
-  rows <- dfklasse[((i-1)*4+1:4),3] #finder der relevante rækker til til gennemsnit
-  snitdf<- rbind(snitdf, data.frame(
-    klasse = dfklasse[4*i,1],uge= dfklasse[4*i,2], # tager den rigtige klasse og uge
-    snitscore = sum(rows)/4)) # laver gennemsnit
-}
-
 View(nydf)
 
 install.packages("tidyr")
