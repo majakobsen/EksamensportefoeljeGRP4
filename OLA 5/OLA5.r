@@ -240,7 +240,6 @@ df <- regnskaber |>
     soliditet = .data[[soliditet_kol]],
     balance = log(.data[[balance_kol]]),
     Likviditet = .data[[Likviditetsgrad_kol]],
-    Egenkapitalensforretning = .data[[Egenkaptialensforretning_kol]],
     Alder = .data[[alder_kol]]
   )
 
