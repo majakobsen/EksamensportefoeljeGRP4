@@ -1,5 +1,3 @@
-#Opgave 2
-
 #Opgave 2.1
 newhomesny <- newhomes
 newhomesny <- newhomes %>% filter(complete.cases(.))
@@ -19,4 +17,3 @@ View(newhomesny)
 
 summary(newhomesny)
 View(newhomesny)
-
