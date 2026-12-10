@@ -15,9 +15,7 @@ BY_meta_filters <- list(
 
 BYdata <- dst_get_data(table = "BY3", query = BY_meta_filters, lang = "da")
 
-BYdataU <- BYdata[!grepl("Uden fast bopæl", BYdata$BYER), ]
-
-BYdataT <- BYdataU
+BYdataT <- BYdata[!grepl("Uden fast bopæl", BYdata$BYER), ]
 
 View(BYdataT)
 
@@ -227,16 +225,7 @@ moenstre <- c(
 
 spoergsmaal <- character(7)
 for (i in 1:7) {
-  fundet <- navne[grepl(moenstre[i], soegenavne)]
-  
-  if (length(fundet) != 1) {
-    stop(paste0(
-      "Spørgsmål ", i, " gav ", length(fundet), " match.\n",
-      "Indikatornavne fra DST:\n", paste(navne, collapse = "\n")
-    ))
-  }
-  
-  spoergsmaal[i] <- fundet
+  spoergsmaal[i] <- navne[grepl(moenstre[i], soegenavne)]
 }
 
 # De samme 11 spørgsmål som i OLA 3 bruges til at beregne X1450.
@@ -275,17 +264,6 @@ forventninger <- forventninger[
   order(forventninger$TID),
   c("TID", spoergsmaal_data)
 ]
-
-# DST: seks serier frem til september 2026
-ftillid <- forventninger[, c("TID", spoergsmaal[1:6])]
-
-#de fire spørgsmål der bruges til di-fti
-DIFTI_raw <- forventninger[
-  ,
-  c("TID", spoergsmaal[c(2, 4, 6, 7)])
-]
-
-DIFTI <- DIFTI_raw
 
 # --------------------------------------------------
 # FORBRUGERTILLID FRA MÅNEDER TIL KVARTALER
@@ -332,11 +310,11 @@ DST_FTI <- data.frame(
 # OLA 3's kombinationsrækkefølge giver X1450 som kombination nr. 427 af 6.
 x1450_spoergsmaal <- combn(alle_spoergsmaal, 6)[, 427]
 x1450_vaerdier <- forventninger_kvt[, x1450_spoergsmaal, drop = FALSE]
+
+#vender fortegnene på F6 og F8
 x1450_f6_f8 <- grepl("^F(6|8) ", names(x1450_vaerdier))
-if (any(x1450_f6_f8)) {
-  x1450_vaerdier[, x1450_f6_f8] <-
-    -x1450_vaerdier[, x1450_f6_f8, drop = FALSE]
-}
+x1450_vaerdier[, x1450_f6_f8] <- -x1450_vaerdier[, x1450_f6_f8]
+
 X1450_kvt <- data.frame(
   Tidsinterval = forventninger_kvt$Tidsinterval,
   X1450 = rowMeans(x1450_vaerdier, na.rm = FALSE)
@@ -431,15 +409,6 @@ modelRIGTIG <- lm(
 print(summary(modelRIGTIG))
 
 # --------------------------------------------------
-# FÆLLES STIL TIL GRAFERNE
-# --------------------------------------------------
-
-farve_realvaekst <- "#1595D3"
-farve_fti <- "#666666"
-farve_grid <- "#D9D9D9"
-skalering <- 25 / 8
-
-# --------------------------------------------------
 # GRAF: DI-FTI OG PRIVATFORBRUGETS REALVÆKST
 # --------------------------------------------------
 
@@ -447,22 +416,22 @@ graf_DI <- ggplot(forbrug_DI, aes(x = Tidsinterval)) +
   
   # Realvækst som blå søjler
   geom_col(
-    aes(y = Realvaekst * skalering),
-    fill = farve_realvaekst,
+    aes(y = Realvaekst * 25 / 8),
+    fill = #1595D3,
     width = 0.8
   ) +
   
   # Forbrugertillid som grå linje
   geom_line(
     aes(y = DI_FTI, group = 1),
-    colour = farve_fti,
+    colour = #666666,
     linewidth = 1
   ) +
   
   # Venstre og højre y-akse
   scale_y_continuous(
     name = "Nettotal",
-    sec.axis = sec_axis(~ . / skalering, name = "Pct.")
+    sec.axis = sec_axis(~ . / 25 / 8, name = "Pct.")
   ) +
   
   # Vis årstal ved første kvartal
@@ -487,7 +456,7 @@ graf_DI <- ggplot(forbrug_DI, aes(x = Tidsinterval)) +
     axis.title = element_text(size = 10),
     axis.text = element_text(size = 8),
     axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5),
-    panel.grid.major.y = element_line(colour = farve_grid, linewidth = 0.5),
+    panel.grid.major.y = element_line(colour = #D9D9D9, linewidth = 0.5),
     panel.grid.major.x = element_blank(),
     panel.grid.minor = element_blank(),
     plot.caption = element_text(size = 8, hjust = 0)
@@ -503,22 +472,22 @@ graf_DST <- ggplot(forbrug_DST, aes(x = Tidsinterval)) +
   
   # Realvækst som blå søjler
   geom_col(
-    aes(y = Realvaekst * skalering),
-    fill = farve_realvaekst,
+    aes(y = Realvaekst * 25 / 8),
+    fill = #1595D3,
     width = 0.8
   ) +
   
   # Forbrugertillid som grå linje
   geom_line(
     aes(y = DST_FTI, group = 1),
-    colour = farve_fti,
+    colour = #666666,
     linewidth = 1
   ) +
   
   # Venstre og højre y-akse
   scale_y_continuous(
     name = "Nettotal",
-    sec.axis = sec_axis(~ . / skalering, name = "Pct.")
+    sec.axis = sec_axis(~ . / 25 / 8, name = "Pct.")
   ) +
   
   # Vis årstal ved første kvartal
@@ -543,7 +512,7 @@ graf_DST <- ggplot(forbrug_DST, aes(x = Tidsinterval)) +
     axis.title = element_text(size = 10),
     axis.text = element_text(size = 8),
     axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5),
-    panel.grid.major.y = element_line(colour = farve_grid, linewidth = 0.5),
+    panel.grid.major.y = element_line(colour = #D9D9D9, linewidth = 0.5),
     panel.grid.major.x = element_blank(),
     panel.grid.minor = element_blank(),
     plot.caption = element_text(size = 8, hjust = 0)
@@ -555,18 +524,18 @@ print(graf_DST)
 forbrug_X1450$X1450 <- as.numeric(forbrug_X1450$X1450)
 graf_X1450 <- ggplot(forbrug_X1450, aes(x = Tidsinterval)) +
   geom_col(
-    aes(y = Realvaekst * skalering),
-    fill = farve_realvaekst,
+    aes(y = Realvaekst * 25 / 8),
+    fill = #1595D3,
     width = 0.8
   ) +
   geom_line(
     aes(y = X1450, group = 1),
-    colour = farve_fti,
+    colour = #666666,
     linewidth = 1
   ) +
   scale_y_continuous(
     name = "Nettotal",
-    sec.axis = sec_axis(~ . / skalering, name = "Pct.")
+    sec.axis = sec_axis(~ . / 25 / 8, name = "Pct.")
   ) +
   scale_x_discrete(
     breaks = forbrug_X1450$Tidsinterval[grepl("K1$", forbrug_X1450$Tidsinterval)],
@@ -583,49 +552,6 @@ graf_X1450 <- ggplot(forbrug_X1450, aes(x = Tidsinterval)) +
   theme_minimal()
 
 print(graf_X1450)
-#Producer grafer. starter med en koefficientgraf
-#først hent koefficienter fra modelRIGTIG
-
-koefRIGTIG <- data.frame(
-  Variabel = c("fm_nu", "fm_frem", "dk_nu", "dk_frem", "forbrugsgoder"),
-  Koefficient = coef(modelRIGTIG)[-1]
-)
-
-#Variabelnavne ændres
-
-koefRIGTIG$Variabel <- c(
-  "Familiens økonomi nu",
-  "Familiens økonomi frem",
-  "Danmarks økonomi nu",
-  "Danmarks økonomi frem",
-  "Forbrugsgoder nu"
-)
-
-#Selve grafen m. ggplot2
-
-# Graf over koefficienterne i den multiple lineære regression
-# Hver søjle viser koefficienten for én af de 5 X-variable
-
-# Søjler over 0 = positiv sammenhæng med realvæksten
-# Søjler under 0 = negativ sammenhæng med realvæksten
-
-# Højden på søjlen viser størrelsen på koefficienten
-# Koefficienterne skal forstås "alt andet lige",
-# altså når de andre X-variable holdes konstante
-
-# Grafen viser også:
-# - perioden 2000K1-2021K2
-# - modellens justerede R²
-# - kilde: Danmarks Statistik
-# - at grafen er lavet i R
-# - dato for udarbejdelse
-
-#Næste graf som påviser faktisk vs. forudsagt realvækst (i privatøkonomien)
-#Hent Y-værdier fra modelRIGTIG og forudsigende værdier fra X-variable også modelRIGTIG
-
-# Forudsagte værdier ovenfor er tilpasning på estimationsdata, ikke en prognosetest.
-# Se datasæt i RStudio med fx View(ftillid_kvt) eller View(DIFTI_raw).
-
 
 #OPG2.2
 
@@ -699,17 +625,13 @@ prognose_2026K4 <- data.frame(
   )
 )
 
-#farver
-farve_realvaekst <- "#1595D3"
-farve_grid <- "#D9D9D9"
-
 # Prognosegraf for 2026K4
 ggplot(
   prognose_2026K4,
   aes(x = Model, y = Realvaekst)
 ) +
   geom_col(
-    fill = farve_realvaekst,
+    fill = #1595D3,
     width = 0.38
   ) +
   geom_hline(
@@ -790,7 +712,7 @@ ggplot(
       margin = margin(t = 8)
     ),
     panel.grid.major.y = element_line(
-      colour = farve_grid,
+      colour = #D9D9D9,
       linewidth = 0.5
     ),
     panel.grid.major.x = element_blank(),
@@ -1309,9 +1231,6 @@ abline(h = 0, lty = 2)
 #Over 0 → forbrugerne er samlet set mere positive/optimistiske.
 #Under 0 → forbrugerne er samlet set mere negative/pessimistiske.
 
-# --------------------------------------------------
-
-
 # ===== Originalfil: Opgave_4.2.R =====
 # OPGAVE 4.2
 # --------------------------------------------------
@@ -1345,8 +1264,6 @@ rownames(spg) <- NULL
 
 View(spg)
 
-colnames(spg) <- c("tid", "spg")
-
 spg$spg <- as.numeric(spg$spg)
 
 spg_ts <- ts(spg$spg,
@@ -1361,8 +1278,7 @@ spg_kvartal
 
 View(spg_kvartal)
 
-fil2 <- file.path(getwd(), "spg_kvartal.csv")
-write.csv2(spg_kvartal, file = fil2, row.names = FALSE)
+write.csv2(spg_kvartal, file = "spg_kvartal.csv", row.names = FALSE)
 
 mean(spg_kvartal)
 
@@ -1516,7 +1432,7 @@ ggsave(
 # Nettotallet var i gennemsnit -10,8 fra 2000K1 til 2026K3, men gennemsnittet skjuler forskelle mellem kvartalerne.
 
 # --------------------------------------------------
-
+    
 # ===== Originalfil: Opgave_4.3.R =====
 # OPGAVE 4.3
 # --------------------------------------------------
@@ -1795,18 +1711,6 @@ data_44 <- data_44[
 ]
 
 View(data_44)
-
-forbrugsgrupper <- setdiff(
-  names(data_44),
-  c("TID", "DST_FTI", "DI_FTI", "X1450")
-)
-
-forbrugsgrupper
-length(forbrugsgrupper)
-
-#
-# Fjerner CPT i alt
-#
 
 forbrugsgrupper <- setdiff(
   names(data_44),
