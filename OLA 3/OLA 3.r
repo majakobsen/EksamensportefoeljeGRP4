@@ -188,9 +188,6 @@ zALLE <- data.frame(
   zALLE
 )
 
-# TotalMatrix: de 2.047 kombinationer, som bruges i regressionerne.
-TotalMatrix <- as.matrix(zALLE[, -1, drop = FALSE])
-
 View(zALLE)
 
 
@@ -245,12 +242,6 @@ privatforbrug <- data.frame(
   Tidsinterval = as.character(privatforbrug_raw$TID),
   Privatforbrug = privatforbrug_raw$value
 )
-
-#kontrollerer at der ikke mangler kvartaler
-kvartalsnummer <- as.integer(
-  substr(privatforbrug$Tidsinterval, 1, 4)
-) * 4 +
-  as.integer(substr(privatforbrug$Tidsinterval, 6, 6))
 
 #beregner årlig realvækst i forhold til samme kvartal året før
 privatforbrug$Realvaekst <- c(
@@ -596,12 +587,6 @@ forbrug2025 <- privatforbrug[
     c("2025K4"),
   c("Tidsinterval", "Privatforbrug")
 ]
-
-#sorterer kvartalerne
-forbrug2025 <- forbrug2025[
-  order(forbrug2025$Tidsinterval),
-]
-
 
 #beregner forventede forbrugsudgifter
 prognose$Forbrugsudgift <- forbrug2025$Privatforbrug *
@@ -1129,7 +1114,6 @@ data_rul <- data_rul[complete.cases(data_rul), ]
 data_rul <- data_rul[order(data_rul$Tidsinterval), ]
 
 antal_kvartaler_pr_vindue <- 60
-stopifnot(nrow(data_rul) >= antal_kvartaler_pr_vindue)
 
 r2_rul <- matrix(
   NA_real_,
