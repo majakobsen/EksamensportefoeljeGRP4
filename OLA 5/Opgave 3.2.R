@@ -1,4 +1,3 @@
-
 # ===========================
 # Opgave 3.2 - Cumulative Link Models
 # ===========================
@@ -100,4 +99,3 @@ model_4 <- clm(
 )
 
 summary(model_4)
-
