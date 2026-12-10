@@ -197,9 +197,12 @@ BarPlot2 <- function() {
 BarPlot1()
 BarPlot2()
 
-# Gem begge figurer
-r_mappe <- "C:/Users/Lasse/Desktop/R/OLA-1"
+#opret mappe til figurer
+r_mappe <- "figurer"
 
+dir.create(r_mappe, showWarnings = FALSE)
+
+#gem begge figurer
 ggsave(
   filename = file.path(r_mappe, "BarPlot1.png"),
   plot = BarPlot1(),
