@@ -8,7 +8,7 @@ library(ordinal)
 # ===========================
 
 afstand <- read.csv(
-  "https://raw.githubusercontent.com/majakobsen/OLA5GRP4/refs/heads/main/distance%20(8).csv"
+  "https://raw.githubusercontent.com/majakobsen/EksamensportefoeljeGRP4/refs/heads/main/OLA%205/DistanceFil1.1"
 )
 
 afstand <- afstand |>
