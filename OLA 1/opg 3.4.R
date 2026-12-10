@@ -12,5 +12,3 @@ Matrix1 <- function() {
 }
 
 #Overstående er opdelt, understående er en funktion så man får et nyt hver gang.
-
-
