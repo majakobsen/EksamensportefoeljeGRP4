@@ -15,4 +15,3 @@ newhomes[1817,12]
 
 subset(newhomes, vej == "tousvej" & vejnr =="106")
 subset(newhomes, vej == "egevej" & vejnr =="20")
-
