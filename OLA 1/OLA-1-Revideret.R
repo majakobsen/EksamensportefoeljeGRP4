@@ -269,8 +269,6 @@ for (i in 1:12) {
 
 View(nydf)
 
-View(nydf)
-
 install.packages("tidyr")
 library(tidyr)
 
