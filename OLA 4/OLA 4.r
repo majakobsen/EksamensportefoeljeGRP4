@@ -327,10 +327,10 @@ library(dplyr)
 
 con <- dbConnect(
   RMariaDB::MariaDB(),
-  host = "127.0.0.1",
+  host = "51.20.88.33",
   port = 3306,
-  username = "root",
-  password = "root123"
+  username = "remote",
+  password = "root123@"
 )
 
 dbExecute(con, "USE bilbasen_ola")
@@ -390,6 +390,10 @@ biler <- readRDS("Bilbasen-Biler.rds") |>
 scrapedato <- Sys.time()
 
 # Forhandlere
+forhandlere <- biler |>
+  filter(!is.na(forhandlerid)) |>
+  distinct(forhandlerid)
+
 eksisterende <- dbGetQuery(
   con,
   "SELECT forhandlerid FROM Forhandler"
@@ -406,6 +410,9 @@ if (nrow(nye_forhandlere) > 0) {
 }
 
 # Faste biloplysninger
+biloplysninger <- biler |>
+  transmute(carid, maerke, model, registrering, link, forhandlerid)
+
 eksisterende_carid <- dbGetQuery(
   con,
   "SELECT carid FROM Bil"
@@ -500,6 +507,7 @@ getRawFromUrl <- function(url,token) {
 
 baseurl <- "https://opensky-network.org/api"
 endpointS <- "/states/all"
+endpoint <- "/states/all"
 endpointT <- "/tracks/all"
 
 #### NORTH SEA ####
@@ -883,3 +891,4 @@ rdsfil <- file.path(
 
 write.csv2(mistaenkelige, csvfil, row.names = FALSE)
 saveRDS(mistaenkelige, rdsfil)
+
